@@ -118,7 +118,7 @@ dialog img{max-width:100%;max-height:60vh;display:block;margin:10px auto}
         <div class="wide"><b>版式（决定连拍几张）</b><div class="chips" id="fLayout"></div></div>
         <div><b>滤镜</b><div class="chips" id="fFilter"></div></div>
         <div><b>打光</b><div class="chips" id="fLight"></div></div>
-        <div class="wide"><b>左右翻转（屏幕和照片一起变）</b><div class="chips" id="fFlip"></div></div>
+        <div class="wide"><b>镜像（屏幕和照片一起变）</b><div class="chips" id="fFlip"></div></div>
       </div>
     </div>
     <div class="slot" aria-hidden="true"></div>
@@ -137,7 +137,7 @@ dialog img{max-width:100%;max-height:60vh;display:block;margin:10px auto}
       <input type="file" id="pickMany" accept="image/*" multiple class="hide">
       <input type="file" id="pickOne" accept="image/*" class="hide">
     </div>
-    <p class="small">照片只在你自己的浏览器里处理，不会上传到任何地方。</p>
+    <p class="small">照片只在你自己的浏览器里处理，不会上传到任何地方。<span style="opacity:.5">（版本 12-18d）</span></p>
   </section>
 </div>
 
@@ -154,13 +154,13 @@ const SITE="https://yuwen799.github.io/retro-photobooth/";
 const $=id=>document.getElementById(id);
 const FILTERS=[["none","原片"],["warm","暖调胶片"],["bw","经典黑白"],["faded","褪色旧照"],["cool","冷调蓝"]];
 const LIGHTS=[["none","不打光"],["soft","柔光"],["warm","暖光"],["flash","闪光灯"]];
-const FLIPS=[["off","不翻转"],["on","左右翻转"]];
+const FLIPS=[["on","像照镜子"],["off","不镜像"]];
 const LAYOUTS=[["s4","4 张竖条",4,1,600,450,36,20],["s3","3 张竖条",3,1,600,450,36,20],["s2","2 张竖条",2,1,600,450,36,20],["g6","6 张宫格",6,2,440,330,30,16],["g4","田字格",4,2,440,330,30,16],["booth","经典照相亭",4,1,420,560,24,14]];
 const LO=()=>LAYOUTS.find(l=>l[0]===state.layout)||LAYOUTS[0];
 const N=()=>LO()[2];
 const CSSF={none:"none",warm:"sepia(.28) saturate(1.15) contrast(1.05)",bw:"grayscale(1) contrast(1.2)",faded:"sepia(.35) saturate(.7) contrast(.85) brightness(1.08)",cool:"saturate(.85) hue-rotate(-10deg) brightness(1.04)"};
 
-let state={shots:[null,null,null,null,null,null],filter:"bw",light:"flash",layout:"s4",caption:"",flip:(()=>{try{return localStorage.getItem("pb_flip")==="on"?"on":"off"}catch(e){return "off"}})()};
+let state={shots:[null,null,null,null,null,null],filter:"bw",light:"flash",layout:"s4",caption:"",flip:"on"};
 let stream=null,busy=false,dl=null,pendingSlot=null;
 const imgs=[null,null,null,null,null,null];
 
@@ -177,7 +177,6 @@ function sync(){
     for(const b of $(id).children)b.setAttribute("aria-pressed",b.dataset.v===state[key]);
   $("video").style.filter=CSSF[state.filter];
   $("video").style.transform=state.flip==="on"?"scaleX(-1)":"none";
-  try{localStorage.setItem("pb_flip",state.flip)}catch(e){}
   $("lightFx").className="light "+(state.light==="none"?"":state.light);
   $("tray").classList.toggle("narrow",state.layout==="booth");
   $("screen").classList.toggle("portrait",state.layout==="booth");
@@ -194,8 +193,8 @@ function loadImgs(){
   })));
 }
 
-// No flip by default: the screen and the saved photo always match.
-// "左右翻转" flips both together (and is remembered on this device).
+// Default is like a mirror (as on a phone's selfie screen), and the saved photo
+// matches the screen exactly. "不镜像" turns it off for both.
 function toShot(src,sw,sh,fromCam){
   const k=Math.min(1,1100/Math.max(sw,sh));const c=document.createElement("canvas");c.width=sw*k|0;c.height=sh*k|0;
   const x=c.getContext("2d");
@@ -285,7 +284,7 @@ function processPhoto(im,PW,PH){
 
 function render(){
   const cv=$("out"),[,, n,cols,PW,PH,M,G]=LO(),rows=Math.ceil(n/cols);
-  const F=state.caption?(PW<500?110:130):M*1.6;
+  const F=state.caption?(PW<500?130:150):(PW<500?64:74);
   const W=M*2+PW*cols+G*(cols-1),H=M+PH*rows+G*(rows-1)+F;
   cv.width=W;cv.height=H;const x=cv.getContext("2d");
   x.fillStyle="#111";x.fillRect(0,0,W,H);
@@ -295,10 +294,31 @@ function render(){
     if(imgs[i])x.drawImage(processPhoto(imgs[i],PW,PH),px,py);
     else{x.fillStyle="#262022";x.fillRect(px,py,PW,PH);x.fillStyle="#5d5153";x.font='80px "VT323",monospace';x.textAlign="center";x.textBaseline="middle";x.fillText(String(i+1),px+PW/2,py+PH/2)}
   }
+  filmEdge(x,W,H,n,cols,PW,PH,M,G,F);
   if(state.caption){
     x.fillStyle="#f3e9dc";x.textAlign="center";x.textBaseline="middle";
-    x.font=`${PW<500?40:50}px "ZCOOL QingKe HuangYou",sans-serif`;x.fillText(state.caption,W/2,H-F/2-M*.1,W-M*2);
+    x.font=`${PW<500?40:50}px "ZCOOL QingKe HuangYou",sans-serif`;x.fillText(state.caption,W/2,H-F+F*.4,W-M*2);
   }
+}
+
+// Yellow film-edge markings on the black border, and an orange date stamp at the bottom
+const FILM="#f2ab3c";
+function filmEdge(x,W,H,n,cols,PW,PH,M,G,F){
+  const fs=Math.max(13,M*.46);
+  x.save();x.fillStyle=FILM;x.globalAlpha=.82;x.font=`${fs}px "VT323",monospace`;x.textBaseline="middle";x.textAlign="center";
+  const side=(cx,cy,ang,txt)=>{x.save();x.translate(cx,cy);x.rotate(ang);x.fillText(txt,0,0);x.restore()};
+  for(let i=0;i<n;i++){
+    const c=i%cols,r=Math.floor(i/cols),px=M+c*(PW+G),py=M+r*(PH+G);
+    if(c===0){side(M/2,py+PH*.22,-Math.PI/2,`${i+1}`);side(M/2,py+PH*.68,-Math.PI/2,`▶ ${i+1}A`)}
+    if(c===cols-1){side(W-M/2,py+PH/2,Math.PI/2,i%2?"SAFETY FILM  ▶":"PHOTOBOOTH 400  ▶")}
+  }
+  const d=new Date(),p2=v=>String(v).padStart(2,"0");
+  const date=`'${p2(d.getFullYear()%100)} ${p2(d.getMonth()+1)} ${p2(d.getDate())}`;
+  const y=H-F*(state.caption?.2:.48);
+  x.globalAlpha=.75;x.textAlign="left";x.font=`${fs}px "VT323",monospace`;x.fillText("▶ PB 400",M,y);
+  x.globalAlpha=1;x.textAlign="right";x.font=`${Math.round(fs*1.9)}px "VT323",monospace`;
+  x.shadowColor="rgba(255,140,40,.8)";x.shadowBlur=8;x.fillStyle="#ff9a2e";x.fillText(date,W-M,y);
+  x.restore();
 }
 
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
