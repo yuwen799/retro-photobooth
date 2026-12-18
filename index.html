@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>复古四格快拍</title>
+<meta name="claude:search" content="一个模拟复古照相亭的网页：按一下按钮，自动倒数 3 秒、闪光、连拍 4 张，相纸条从出片口吐出来。可以选胶片滤镜、打光、竖条或田字格、相纸颜色，底部印日期和一行小字，下载 PNG。类似老式大头贴机、photo booth、人生四宫格。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=ZCOOL+QingKe+HuangYou&family=VT323&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--red:#7d1520;--paper:#f6f1e8;--ink:#fbeee4;--dark:#1a1214;--blue:#8fd0ec;--blue2:#4fa6cf;--bulb:#ffd98a;--muted:#e3c4ba}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--red);color:var(--ink);font:16px/1.55 "PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif;overflow-x:clip;min-height:100vh;
+background-image:repeating-linear-gradient(90deg,rgba(0,0,0,.22) 0 16px,rgba(255,255,255,.035) 16px 34px,rgba(0,0,0,.1) 34px 50px)}
+.wrap{max-width:760px;margin:0 auto;padding:18px max(4vw,16px) 40px}
+.marquee{background:#2a1b1d;border-radius:20px 20px 6px 6px;padding:12px 18px 14px;text-align:center;position:relative;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+.sign{font-family:"ZCOOL QingKe HuangYou",sans-serif;font-size:clamp(38px,8vw,54px);line-height:1.05;margin:0;color:#fff4d6;letter-spacing:.06em;
+text-shadow:0 0 6px rgba(255,214,140,.9),0 0 20px rgba(255,160,80,.6)}
+.marquee p{margin:4px 0 0;color:var(--muted);font-size:14px}
+.bulbs{display:flex;justify-content:space-between;gap:4px;margin-bottom:8px}
+.bulbs i{width:10px;height:10px;border-radius:50%;background:var(--bulb);box-shadow:0 0 8px var(--bulb);animation:blink 1.2s infinite}
+.bulbs i:nth-child(even){animation-delay:.6s}
+@keyframes blink{50%{opacity:.35;box-shadow:none}}
+.booth{background:linear-gradient(#33231f,#1a1214);padding:16px;border-radius:6px 6px 20px 20px;box-shadow:0 18px 40px rgba(0,0,0,.45),inset 0 0 0 3px #44302c}
+.screen{position:relative;aspect-ratio:4/3;background:#0b0708;border-radius:14px;overflow:hidden;box-shadow:inset 0 0 0 3px #000,0 0 0 6px #3a2824}
+.screen.portrait{aspect-ratio:3/4;max-width:min(100%,400px);margin:0 auto}
+.screen video{width:100%;height:100%;object-fit:cover;display:none}
+.screen.live video{display:block}
+.light{position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen}
+.light.soft{background:radial-gradient(ellipse at 50% 40%,rgba(255,240,230,.28),rgba(255,255,255,.06) 60%,transparent 80%)}
+.light.warm{background:radial-gradient(ellipse at 20% 10%,rgba(255,170,80,.45),transparent 60%),linear-gradient(rgba(255,150,60,.1),rgba(255,150,60,.1))}
+.light.flash{background:radial-gradient(ellipse at 50% 42%,rgba(255,255,255,.32),transparent 55%)}
+.vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 50%,transparent 58%,rgba(0,0,0,.5))}
+.msg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:18px;color:#efdcd4;background:#140d0e}
+.screen.live .msg{display:none}
+.msg h2{font-family:"ZCOOL QingKe HuangYou",sans-serif;font-weight:400;font-size:28px;margin:0 0 6px;color:#fff4d6}
+.msg p{margin:4px auto;font-size:15px;max-width:30em}
+.msg a{color:var(--blue)}
+.msg.err h2{color:#ffb4a0}
+.count{position:absolute;inset:0;display:grid;place-items:center;font-family:"VT323",monospace;font-size:clamp(110px,28vw,220px);line-height:1;color:#fff4d6;text-shadow:0 0 28px rgba(255,170,80,.95);pointer-events:none}
+.count.pop{animation:pop .9s ease-out}
+@keyframes pop{0%{transform:scale(1.5);opacity:0}25%{opacity:1}100%{transform:scale(.9);opacity:.85}}
+.badge{position:absolute;left:12px;top:10px;font-family:"VT323",monospace;font-size:26px;color:#ffb36b;text-shadow:0 0 8px rgba(255,140,40,.7)}
+.tip{position:absolute;left:0;right:0;bottom:12px;text-align:center;font-size:17px;color:#fff4d6;text-shadow:0 1px 6px #000;pointer-events:none}
+.flashfx{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .5s ease-out}
+.flashfx.on{opacity:1;transition:none}
+.dots{display:flex;gap:8px;justify-content:center;margin:12px 0 0}
+.dots i{width:14px;height:14px;border-radius:50%;background:#3d2b2d;box-shadow:inset 0 0 0 2px #594042}
+.dots i.done{background:#ff6a3a;box-shadow:0 0 10px #ff6a3a}
+.panel{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin-top:14px}
+.big{font:inherit;font-family:"ZCOOL QingKe HuangYou",sans-serif;font-size:28px;letter-spacing:.08em;min-height:64px;border-radius:999px;border:0;cursor:pointer;background:radial-gradient(circle at 40% 30%,#ff7a5c,#d0261e 60%,#8e1015);color:#fff4d6;box-shadow:0 6px 0 #5a0a0e,0 10px 24px rgba(0,0,0,.5)}
+.big:active{transform:translateY(4px);box-shadow:0 2px 0 #5a0a0e}
+.big:disabled{filter:grayscale(.6) brightness(.7);cursor:default;transform:none}
+button,label.btn{font:inherit;font-size:16px;min-height:44px;padding:8px 18px;border-radius:999px;border:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+button:focus-visible,label.btn:focus-within,input:focus-visible{outline:3px solid #fff4d6;outline-offset:2px}
+.go{background:var(--blue);color:#0f2633;font-weight:700;box-shadow:0 4px 0 var(--blue2)}
+.ghost{background:#3a2a2c;color:var(--ink)}
+.knobs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 16px;margin-top:6px}
+@media(max-width:560px){.knobs{grid-template-columns:minmax(0,1fr)}}
+.knobs .wide{grid-column:1/-1}
+.knobs b{display:block;font-size:14px;color:var(--muted);font-weight:600;margin-bottom:4px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{background:#3a2a2c;color:var(--ink);font-size:15px;padding:6px 13px;min-height:40px}
+.chips button[aria-pressed=true]{background:#ffd98a;color:#2a1a1a}
+.slot{margin:18px auto 0;width:min(80%,420px);height:16px;border-radius:8px;background:#0b0708;box-shadow:inset 0 3px 6px #000,0 0 0 4px #3a2824}
+.tray{overflow:hidden;margin:-8px auto 0;width:min(76%,400px);display:flex;justify-content:center}
+.tray canvas{width:100%;height:auto;display:block;box-shadow:0 10px 24px rgba(0,0,0,.45);transform:translateY(-102%)}
+.tray:not(.out):not(.shown){height:0}
+.tray.narrow{width:min(52%,280px)}
+.tray.out canvas{animation:eject 2.6s cubic-bezier(.3,.6,.4,1) forwards}
+.tray.shown canvas{transform:none}
+@keyframes eject{0%{transform:translateY(-102%)}15%{transform:translateY(-86%)}30%{transform:translateY(-86%)}100%{transform:none}}
+.desk{background:var(--paper);color:#2a1a1a;border-radius:18px;padding:18px;margin-top:22px;box-shadow:0 14px 40px rgba(0,0,0,.35)}
+.desk h2{font-family:"ZCOOL QingKe HuangYou",sans-serif;font-weight:400;font-size:26px;margin:0 0 4px;color:var(--red)}
+.desk .chips button{background:#ebe2d4;color:#2a1a1a}
+.desk .chips button[aria-pressed=true]{background:var(--red);color:#fff4d6}
+.desk b{display:block;font-size:14px;margin:12px 0 4px}
+.sw{width:20px;height:20px;border-radius:50%;box-shadow:inset 0 0 0 2px rgba(0,0,0,.25)}
+input[type=text]{font:inherit;font-size:16px;width:100%;min-height:44px;padding:8px 12px;border-radius:10px;border:2px solid #d8cbb8;background:#fff;color:#2a1a1a}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.thumbs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+@media(max-width:560px){.thumbs{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.thumbs button{padding:0;border-radius:8px;aspect-ratio:4/3;min-height:0;background:#d9cfbf center/cover no-repeat;color:#2a1a1a;font-size:13px;box-shadow:inset 0 0 0 2px rgba(0,0,0,.15)}
+.thumbs button span{background:rgba(255,255,255,.8);border-radius:6px;padding:1px 6px}
+.small{font-size:13px;color:#6b5552;margin:10px 0 0}
+.hide{display:none!important}
+dialog{border:0;border-radius:16px;padding:18px;max-width:min(92vw,520px);background:var(--paper);color:#2a1a1a}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+dialog img{max-width:100%;max-height:60vh;display:block;margin:10px auto}
+@media(prefers-reduced-motion:reduce){.bulbs i,.count.pop{animation:none}.tray.out canvas{animation:none;transform:none}.flashfx{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="marquee">
+    <div class="bulbs" id="bulbs"></div>
+    <h1 class="sign">四格快拍</h1>
+    <p>投币不用钱。选好版式，按下红色按钮，看镜头，倒数三秒，自动连拍。</p>
+  </div>
+
+  <section class="booth" aria-label="照相亭">
+    <div class="screen" id="screen">
+      <video id="video" playsinline muted autoplay></video>
+      <div class="light" id="lightFx"></div>
+      <div class="vig"></div>
+      <div class="msg" id="msg"><div><h2 id="msgH">欢迎光临</h2><p id="msgP">按下面的红色按钮开机。浏览器问能不能用摄像头时，选“允许”。</p></div></div>
+      <div class="badge" id="badge"></div>
+      <div class="tip" id="tip"></div>
+      <div class="count" id="count"></div>
+      <div class="flashfx" id="flashfx"></div>
+    </div>
+    <div class="dots" id="dots"></div>
+    <div class="panel">
+      <button class="big" id="bigBtn" type="button">开机</button>
+      <div class="knobs">
+        <div class="wide"><b>版式（决定连拍几张）</b><div class="chips" id="fLayout"></div></div>
+        <div><b>滤镜</b><div class="chips" id="fFilter"></div></div>
+        <div><b>打光</b><div class="chips" id="fLight"></div></div>
+      </div>
+    </div>
+    <div class="slot" aria-hidden="true"></div>
+    <div class="tray" id="tray"><canvas id="out" width="680" height="2000" aria-label="相纸"></canvas></div>
+  </section>
+
+  <section class="desk" aria-label="冲印台">
+    <h2>冲印台</h2>
+    <b><label for="caption">底部小字（可空着）</label></b>
+    <input type="text" id="caption" maxlength="18" placeholder="默认不印字，想加就在这里写">
+    <b>单张重拍</b>
+    <div class="thumbs" id="thumbs"></div>
+    <div class="row">
+      <button class="go" id="dlBtn" type="button">下载 PNG</button>
+      <label class="btn ghost" for="pickMany">改用上传照片</label>
+      <input type="file" id="pickMany" accept="image/*" multiple class="hide">
+      <input type="file" id="pickOne" accept="image/*" class="hide">
+    </div>
+    <p class="small">照片只在你自己的浏览器里处理，不会上传到任何地方。</p>
+  </section>
+</div>
+
+<dialog id="saveDlg">
+  <strong>长按或右键这张图，选“存储图像”</strong>
+  <img id="saveImg" alt="拼好的四格相纸">
+  <p id="saveMsg" style="font-size:14px;margin:0"></p>
+  <div class="row"><button class="go" id="dlgClose" type="button">好的</button></div>
+</dialog>
+
+<script>
+{
+const SITE="https://yuwen799.github.io/retro-photobooth/";
+const $=id=>document.getElementById(id);
+const FILTERS=[["none","原片"],["warm","暖调胶片"],["bw","经典黑白"],["faded","褪色旧照"],["cool","冷调蓝"]];
+const LIGHTS=[["none","不打光"],["soft","柔光"],["warm","暖光"],["flash","闪光灯"]];
+const LAYOUTS=[["s4","4 张竖条",4,1,600,450,36,20],["s3","3 张竖条",3,1,600,450,36,20],["s2","2 张竖条",2,1,600,450,36,20],["g6","6 张宫格",6,2,440,330,30,16],["g4","田字格",4,2,440,330,30,16],["booth","经典照相亭",4,1,420,560,24,14]];
+const LO=()=>LAYOUTS.find(l=>l[0]===state.layout)||LAYOUTS[0];
+const N=()=>LO()[2];
+const CSSF={none:"none",warm:"sepia(.28) saturate(1.15) contrast(1.05)",bw:"grayscale(1) contrast(1.2)",faded:"sepia(.35) saturate(.7) contrast(.85) brightness(1.08)",cool:"saturate(.85) hue-rotate(-10deg) brightness(1.04)"};
+
+let state={shots:[null,null,null,null,null,null],filter:"warm",light:"soft",layout:"s4",caption:""};
+let stream=null,busy=false,dl=null,pendingSlot=null;
+const imgs=[null,null,null,null,null,null];
+
+$("bulbs").innerHTML="<i></i>".repeat(14);
+
+function chips(box,list,key){
+  box.innerHTML=list.map(o=>`<button type="button" data-v="${o[0]}" aria-pressed="false">${o[1]}</button>`).join("");
+  box.addEventListener("click",e=>{const b=e.target.closest("button");if(!b||busy)return;state[key]=b.dataset.v;sync();render()});
+}
+chips($("fFilter"),FILTERS,"filter");chips($("fLight"),LIGHTS,"light");chips($("fLayout"),LAYOUTS,"layout");
+
+function sync(){
+  for(const [id,key] of [["fFilter","filter"],["fLight","light"],["fLayout","layout"]])
+    for(const b of $(id).children)b.setAttribute("aria-pressed",b.dataset.v===state[key]);
+  $("video").style.filter=CSSF[state.filter];
+  $("lightFx").className="light "+(state.light==="none"?"":state.light);
+  $("tray").classList.toggle("narrow",state.layout==="booth");
+  $("screen").classList.toggle("portrait",state.layout==="booth");
+  if($("caption").value!==state.caption)$("caption").value=state.caption;
+  $("thumbs").innerHTML=state.shots.slice(0,N()).map((s,i)=>`<button type="button" data-i="${i}" style="${s?`background-image:url(${s})`:""}" aria-label="第 ${i+1} 张，点击重拍"><span>${s?"重拍":i+1}</span></button>`).join("");
+  $("dots").innerHTML=state.shots.slice(0,N()).map(s=>`<i class="${s?"done":""}"></i>`).join("");
+  if(!busy)$("bigBtn").textContent=stream?(state.shots.slice(0,N()).some(Boolean)?`再拍一组（${N()} 张）`:`开始拍照（${N()} 张）`):"开机";
+}
+
+function loadImgs(){
+  return Promise.all(state.shots.map((s,i)=>new Promise(r=>{
+    if(!s){imgs[i]=null;return r()}
+    const im=new Image();im.onload=()=>{imgs[i]=im;r()};im.onerror=()=>{imgs[i]=null;r()};im.src=s;
+  })));
+}
+
+// Keep the shot as the camera saw it (not mirrored); frames crop it later
+function toShot(src,sw,sh){
+  const k=Math.min(1,1100/Math.max(sw,sh));const c=document.createElement("canvas");c.width=sw*k|0;c.height=sh*k|0;
+  const x=c.getContext("2d");x.drawImage(src,0,0,c.width,c.height);
+  return c.toDataURL("image/jpeg",.86);
+}
+
+const clamp=v=>v<0?0:v>255?255:v;
+function processPhoto(im,PW,PH){
+  const c=document.createElement("canvas");c.width=PW;c.height=PH;const x=c.getContext("2d");
+  const iw=im.naturalWidth||im.width,ih=im.naturalHeight||im.height,r=Math.max(PW/iw,PH/ih);
+  x.drawImage(im,(PW-iw*r)/2,(PH-ih*r)/2,iw*r,ih*r);
+  const d=x.getImageData(0,0,PW,PH),p=d.data,f=state.filter,L=state.light;
+  const grain=f==="none"?6:16;
+  for(let i=0;i<p.length;i+=4){
+    let r=p[i],g=p[i+1],b=p[i+2];const y=.299*r+.587*g+.114*b;
+    if(f==="warm"){r=(r*1.08+12-128)*1.06+128;g=(g*1.02+4-128)*1.06+128;b=(b*.86-128)*1.06+128}
+    else if(f==="bw"){r=g=b=(y-128)*1.22+128}
+    else if(f==="faded"){r=(y*.35+r*.65)*.82+46;g=(y*.35+g*.65)*.8+38;b=(y*.35+b*.65)*.74+30}
+    else if(f==="cool"){const m=y*.15;r=r*.9*.85+m;g=(g*.99+6)*.85+m;b=(b*1.08+14)*.85+m}
+    if(L==="soft"){r=r*.92+26;g=g*.92+24;b=b*.92+22}
+    else if(L==="warm"){r=r*1.04+14;g=g+4;b=b*.92}
+    else if(L==="flash"){r=(r-118)*1.18+140;g=(g-118)*1.18+140;b=(b-118)*1.18+138}
+    const n=(Math.random()-.5)*grain;
+    p[i]=clamp(r+n);p[i+1]=clamp(g+n);p[i+2]=clamp(b+n);
+  }
+  x.putImageData(d,0,0);
+  const glow=(cx,cy,rad,col)=>{x.globalCompositeOperation="screen";const g=x.createRadialGradient(cx,cy,10,cx,cy,rad);g.addColorStop(0,col);g.addColorStop(1,"rgba(0,0,0,0)");x.fillStyle=g;x.fillRect(0,0,PW,PH)};
+  if(L==="soft")glow(PW/2,PH*.4,PW*.6,"rgba(255,235,225,.28)");
+  if(L==="warm")glow(PW*.15,PH*.05,PW*.8,"rgba(255,165,80,.5)");
+  if(L==="flash")glow(PW/2,PH*.42,PW*.42,"rgba(255,255,255,.4)");
+  x.globalCompositeOperation="source-over";
+  const g=x.createRadialGradient(PW/2,PH/2,PW*.3,PW/2,PH/2,PW*.72);g.addColorStop(0,"rgba(0,0,0,0)");g.addColorStop(1,`rgba(0,0,0,${L==="flash"?.55:f==="none"?.15:.35})`);
+  x.fillStyle=g;x.fillRect(0,0,PW,PH);
+  return c;
+}
+
+function render(){
+  const cv=$("out"),[,, n,cols,PW,PH,M,G]=LO(),rows=Math.ceil(n/cols);
+  const F=state.caption?(PW<500?110:130):M*1.6;
+  const W=M*2+PW*cols+G*(cols-1),H=M+PH*rows+G*(rows-1)+F;
+  cv.width=W;cv.height=H;const x=cv.getContext("2d");
+  x.fillStyle="#111";x.fillRect(0,0,W,H);
+  x.globalAlpha=.06;for(let i=0;i<900;i++){x.fillStyle="#fff";x.fillRect(Math.random()*W,Math.random()*H,1.5,1.5)}x.globalAlpha=1;
+  for(let i=0;i<n;i++){
+    const px=M+(i%cols)*(PW+G),py=M+Math.floor(i/cols)*(PH+G);
+    if(imgs[i])x.drawImage(processPhoto(imgs[i],PW,PH),px,py);
+    else{x.fillStyle="#262022";x.fillRect(px,py,PW,PH);x.fillStyle="#5d5153";x.font='80px "VT323",monospace';x.textAlign="center";x.textBaseline="middle";x.fillText(String(i+1),px+PW/2,py+PH/2)}
+  }
+  if(state.caption){
+    x.fillStyle="#f3e9dc";x.textAlign="center";x.textBaseline="middle";
+    x.font=`${PW<500?40:50}px "ZCOOL QingKe HuangYou",sans-serif`;x.fillText(state.caption,W/2,H-F/2-M*.1,W-M*2);
+  }
+}
+
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+let actx=null;
+function beep(freq,len,vol){
+  try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const o=actx.createOscillator(),g=actx.createGain();o.type="square";o.frequency.value=freq;g.gain.value=vol;o.connect(g).connect(actx.destination);o.start();o.stop(actx.currentTime+len)}catch(e){}
+}
+function shutter(){
+  try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const n=actx.createBuffer(1,actx.sampleRate*.14|0,actx.sampleRate),d=n.getChannelData(0);
+    for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,3);
+    const s=actx.createBufferSource();s.buffer=n;const g=actx.createGain();g.gain.value=.4;s.connect(g).connect(actx.destination);s.start()}catch(e){}
+}
+function flash(){const f=$("flashfx");f.classList.add("on");requestAnimationFrame(()=>requestAnimationFrame(()=>f.classList.remove("on")))}
+function showMsg(h,html,err){$("msgH").textContent=h;$("msgP").innerHTML=html;$("msg").classList.toggle("err",!!err);$("screen").classList.remove("live")}
+
+const inFrame=(()=>{try{return window.self!==window.top}catch(e){return true}})();
+const openLink=`<a href="${SITE}" target="_blank" rel="noopener">${SITE.replace("https://","")}</a>`;
+
+async function openCam(){
+  if(!navigator.mediaDevices?.getUserMedia){
+    showMsg("这里打不开摄像头",inFrame?`你现在是在 Claude 的页面里看，这里不允许网页用摄像头。请在浏览器里直接打开：${openLink}`:"这个浏览器不支持网页摄像头，换成最新的 Chrome 或 Safari 再试。",true);return false}
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user",width:{ideal:1280},height:{ideal:960}},audio:false});
+    const v=$("video");v.srcObject=stream;await v.play().catch(()=>{});
+    $("screen").classList.add("live");return true;
+  }catch(e){
+    const n=e&&e.name;
+    if(inFrame)showMsg("这里打不开摄像头",`你现在是在 Claude 的页面里看，这里不允许网页用摄像头。请在浏览器里直接打开：${openLink}`,true);
+    else if(n==="NotAllowedError")showMsg("摄像头权限被关了","点地址栏左边的图标，把“摄像头”改成允许，然后刷新页面。手机上也可以去系统设置里给浏览器打开相机权限。",true);
+    else if(n==="NotFoundError"||n==="OverconstrainedError")showMsg("没找到摄像头","这台设备好像没有可用的摄像头。可以改用下面的“上传照片”。",true);
+    else if(n==="NotReadableError")showMsg("摄像头被占用了","可能有别的应用在用摄像头（比如视频会议），关掉它再按一次红色按钮。",true);
+    else showMsg("摄像头没打开","再按一次红色按钮试试，或者改用下面的“上传照片”。",true);
+    return false;
+  }
+}
+
+async function shoot(i){
+  $("badge").textContent=`${i+1} / ${N()}`;
+  for(const n of [3,2,1]){const c=$("count");c.textContent=n;c.classList.remove("pop");void c.offsetWidth;c.classList.add("pop");beep(n===1?880:660,.08,.06);await wait(1000)}
+  $("count").textContent="";
+  const v=$("video");if(!v.videoWidth)return;
+  flash();shutter();
+  state.shots[i]=toShot(v,v.videoWidth,v.videoHeight);
+  sync();
+}
+
+async function runSession(slots){
+  if(busy)return;
+  if(!stream){$("bigBtn").disabled=true;const ok=await openCam();$("bigBtn").disabled=false;sync();if(!ok)return;await wait(400)}
+  busy=true;$("bigBtn").disabled=true;
+  if(slots.length>1){state.shots=[null,null,null,null,null,null];sync()}
+  $("tray").classList.remove("out","shown");
+  for(let k=0;k<slots.length;k++){
+    $("tip").textContent=k===0?"看镜头":"摆个新姿势";
+    await wait(k===0?700:1100);$("tip").textContent="";
+    await shoot(slots[k]);
+  }
+  $("badge").textContent="";$("tip").textContent="冲印中…";
+  await loadImgs();render();await wait(900);$("tip").textContent="";
+  eject();
+  busy=false;$("bigBtn").disabled=false;sync();
+}
+
+function eject(){const t=$("tray");t.classList.remove("out","shown");void t.offsetWidth;t.classList.add("out");setTimeout(()=>{t.classList.remove("out");t.classList.add("shown")},2700)}
+
+$("bigBtn").addEventListener("click",async()=>{
+  if(!stream){$("bigBtn").disabled=true;const ok=await openCam();$("bigBtn").disabled=false;sync();if(ok)$("tip").textContent="准备好了就按“开始拍照”";return}
+  $("tip").textContent="";runSession([...Array(N()).keys()]);
+});
+$("thumbs").addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b||busy)return;const i=+b.dataset.i;
+  if(stream)runSession([i]);else{pendingSlot=i;$("pickOne").click()}
+});
+
+function readFile(file){
+  return new Promise(r=>{const u=URL.createObjectURL(file);const im=new Image();
+    im.onload=()=>{const s=toShot(im,im.naturalWidth,im.naturalHeight);URL.revokeObjectURL(u);r(s)};
+    im.onerror=()=>{URL.revokeObjectURL(u);r(null)};im.src=u});
+}
+$("pickOne").addEventListener("change",async e=>{
+  const f=e.target.files[0];e.target.value="";if(!f||pendingSlot==null)return;
+  const s=await readFile(f);if(s){state.shots[pendingSlot]=s;await loadImgs();sync();render();$("tray").classList.add("shown")}
+  pendingSlot=null;
+});
+$("pickMany").addEventListener("change",async e=>{
+  const files=[...e.target.files].slice(0,N());e.target.value="";if(!files.length)return;
+  let empty=state.shots.slice(0,N()).map((s,i)=>s?-1:i).filter(i=>i>=0);
+  if(empty.length<files.length)empty=[...Array(N()).keys()];
+  for(let k=0;k<files.length;k++){const s=await readFile(files[k]);if(s)state.shots[empty[k]]=s}
+  await loadImgs();sync();render();eject();
+});
+$("caption").addEventListener("input",e=>{state.caption=e.target.value;render()});
+
+function fname(){const t=new Date(),p=n=>String(n).padStart(2,"0");return `快拍-${t.getFullYear()}${p(t.getMonth()+1)}${p(t.getDate())}-${p(t.getHours())}${p(t.getMinutes())}.png`}
+function showSave(url,msg){$("saveImg").src=url;$("saveMsg").textContent=msg;try{$("saveDlg").showModal()}catch(e){$("saveDlg").setAttribute("open","")}}
+$("dlgClose").addEventListener("click",()=>{const d=$("saveDlg");d.close?d.close():d.removeAttribute("open")});
+$("dlBtn").addEventListener("click",()=>{
+  render();
+  $("out").toBlob(async blob=>{
+    if(!blob)return;const url=URL.createObjectURL(blob);
+    if(dl){
+      try{await dl.save({filename:fname(),data:blob});return}
+      catch(e){if(e&&e.code==="declined")return;showSave(url,"这里没法直接下载，可以长按或右键保存。");return}
+    }
+    if(!inFrame){const a=document.createElement("a");a.href=url;a.download=fname();document.body.appendChild(a);a.click();a.remove();
+      if(/iPhone|iPad|Android/i.test(navigator.userAgent))showSave(url,"如果没有自动保存，就长按这张图保存到相册。");return}
+    showSave(url,"长按（手机）或右键（电脑）这张图保存。");
+  },"image/png");
+});
+
+if(window.claude?.use){claude.use("downloads").then(d=>{dl=d}).catch(()=>{})}
+if(!inFrame&&navigator.mediaDevices?.getUserMedia)openCam().then(ok=>{sync();if(ok)$("tip").textContent="准备好了就按“开始拍照”"});
+if(inFrame)$("msgP").innerHTML=`按红色按钮开机。如果在 Claude 的页面里打不开摄像头，就在浏览器里直接打开：${openLink}`;
+
+async function start(data){
+  if(data&&Array.isArray(data.shots)){Object.assign(state,data);while(state.shots.length<6)state.shots.push(null);if(!LAYOUTS.some(l=>l[0]===state.layout))state.layout="s4"}
+  window.claude?.hot?.snapshot?.(()=>state);
+  sync();await loadImgs();render();
+  if(state.shots.slice(0,N()).some(Boolean))$("tray").classList.add("shown");
+  document.fonts?.ready.then(render);
+  for(const f of ['40px "ZCOOL QingKe HuangYou"','40px "VT323"'])document.fonts?.load(f).then(render).catch(()=>{});
+}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
