@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>复古四格快拍</title>
+<title>photobooth</title>
 <meta name="claude:search" content="一个模拟复古照相亭的网页：按一下按钮，自动倒数 3 秒、闪光、连拍 4 张，相纸条从出片口吐出来。可以选胶片滤镜、打光、竖条或田字格、相纸颜色，底部印日期和一行小字，下载 PNG。类似老式大头贴机、photo booth、人生四宫格。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=ZCOOL+QingKe+HuangYou&family=VT323&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Monoton&family=ZCOOL+QingKe+HuangYou&family=VT323&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--red:#7d1520;--paper:#f6f1e8;--ink:#fbeee4;--dark:#1a1214;--blue:#8fd0ec;--blue2:#4fa6cf;--bulb:#ffd98a;--muted:#e3c4ba}
 :root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
@@ -17,7 +17,7 @@ body{background:var(--red);color:var(--ink);font:16px/1.55 "PingFang SC","Hiragi
 background-image:repeating-linear-gradient(90deg,rgba(0,0,0,.22) 0 16px,rgba(255,255,255,.035) 16px 34px,rgba(0,0,0,.1) 34px 50px)}
 .wrap{max-width:760px;margin:0 auto;padding:18px max(4vw,16px) 40px}
 .marquee{background:#2a1b1d;border-radius:20px 20px 6px 6px;padding:12px 18px 14px;text-align:center;position:relative;box-shadow:0 10px 30px rgba(0,0,0,.4)}
-.sign{font-family:"ZCOOL QingKe HuangYou",sans-serif;font-size:clamp(38px,8vw,54px);line-height:1.05;margin:0;color:#fff4d6;letter-spacing:.06em;
+.sign{font-family:"Monoton",sans-serif;font-weight:400;font-size:clamp(34px,9vw,64px);line-height:1.15;margin:2px 0 4px;color:#fff4d6;letter-spacing:.04em;
 text-shadow:0 0 6px rgba(255,214,140,.9),0 0 20px rgba(255,160,80,.6)}
 .marquee p{margin:4px 0 0;color:var(--muted);font-size:14px}
 .bulbs{display:flex;justify-content:space-between;gap:4px;margin-bottom:8px}
@@ -27,7 +27,7 @@ text-shadow:0 0 6px rgba(255,214,140,.9),0 0 20px rgba(255,160,80,.6)}
 .booth{background:linear-gradient(#33231f,#1a1214);padding:16px;border-radius:6px 6px 20px 20px;box-shadow:0 18px 40px rgba(0,0,0,.45),inset 0 0 0 3px #44302c}
 .screen{position:relative;aspect-ratio:4/3;background:#0b0708;border-radius:14px;overflow:hidden;box-shadow:inset 0 0 0 3px #000,0 0 0 6px #3a2824}
 .screen.portrait{aspect-ratio:3/4;max-width:min(100%,400px);margin:0 auto}
-.screen video{width:100%;height:100%;object-fit:cover;display:none}
+.screen video{width:100%;height:100%;object-fit:cover;display:none;transform:scaleX(-1)}
 .screen.live video{display:block}
 .light{position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen}
 .light.soft{background:radial-gradient(ellipse at 50% 40%,rgba(255,240,230,.28),rgba(255,255,255,.06) 60%,transparent 80%)}
@@ -97,8 +97,7 @@ dialog img{max-width:100%;max-height:60vh;display:block;margin:10px auto}
 <div class="wrap">
   <div class="marquee">
     <div class="bulbs" id="bulbs"></div>
-    <h1 class="sign">四格快拍</h1>
-    <p>投币不用钱。选好版式，按下红色按钮，看镜头，倒数三秒，自动连拍。</p>
+    <h1 class="sign">photobooth</h1>
   </div>
 
   <section class="booth" aria-label="照相亭">
@@ -119,6 +118,7 @@ dialog img{max-width:100%;max-height:60vh;display:block;margin:10px auto}
         <div class="wide"><b>版式（决定连拍几张）</b><div class="chips" id="fLayout"></div></div>
         <div><b>滤镜</b><div class="chips" id="fFilter"></div></div>
         <div><b>打光</b><div class="chips" id="fLight"></div></div>
+        <div class="wide"><b>成片方向</b><div class="chips" id="fFlip"></div></div>
       </div>
     </div>
     <div class="slot" aria-hidden="true"></div>
@@ -154,12 +154,13 @@ const SITE="https://yuwen799.github.io/retro-photobooth/";
 const $=id=>document.getElementById(id);
 const FILTERS=[["none","原片"],["warm","暖调胶片"],["bw","经典黑白"],["faded","褪色旧照"],["cool","冷调蓝"]];
 const LIGHTS=[["none","不打光"],["soft","柔光"],["warm","暖光"],["flash","闪光灯"]];
+const FLIPS=[["phone","跟手机相机一样"],["mirror","跟屏幕上看到的一样"]];
 const LAYOUTS=[["s4","4 张竖条",4,1,600,450,36,20],["s3","3 张竖条",3,1,600,450,36,20],["s2","2 张竖条",2,1,600,450,36,20],["g6","6 张宫格",6,2,440,330,30,16],["g4","田字格",4,2,440,330,30,16],["booth","经典照相亭",4,1,420,560,24,14]];
 const LO=()=>LAYOUTS.find(l=>l[0]===state.layout)||LAYOUTS[0];
 const N=()=>LO()[2];
 const CSSF={none:"none",warm:"sepia(.28) saturate(1.15) contrast(1.05)",bw:"grayscale(1) contrast(1.2)",faded:"sepia(.35) saturate(.7) contrast(.85) brightness(1.08)",cool:"saturate(.85) hue-rotate(-10deg) brightness(1.04)"};
 
-let state={shots:[null,null,null,null,null,null],filter:"warm",light:"soft",layout:"s4",caption:""};
+let state={shots:[null,null,null,null,null,null],filter:"bw",light:"flash",layout:"s4",caption:"",flip:"phone"};
 let stream=null,busy=false,dl=null,pendingSlot=null;
 const imgs=[null,null,null,null,null,null];
 
@@ -169,10 +170,10 @@ function chips(box,list,key){
   box.innerHTML=list.map(o=>`<button type="button" data-v="${o[0]}" aria-pressed="false">${o[1]}</button>`).join("");
   box.addEventListener("click",e=>{const b=e.target.closest("button");if(!b||busy)return;state[key]=b.dataset.v;sync();render()});
 }
-chips($("fFilter"),FILTERS,"filter");chips($("fLight"),LIGHTS,"light");chips($("fLayout"),LAYOUTS,"layout");
+chips($("fFilter"),FILTERS,"filter");chips($("fLight"),LIGHTS,"light");chips($("fLayout"),LAYOUTS,"layout");chips($("fFlip"),FLIPS,"flip");
 
 function sync(){
-  for(const [id,key] of [["fFilter","filter"],["fLight","light"],["fLayout","layout"]])
+  for(const [id,key] of [["fFilter","filter"],["fLight","light"],["fLayout","layout"],["fFlip","flip"]])
     for(const b of $(id).children)b.setAttribute("aria-pressed",b.dataset.v===state[key]);
   $("video").style.filter=CSSF[state.filter];
   $("lightFx").className="light "+(state.light==="none"?"":state.light);
@@ -191,11 +192,63 @@ function loadImgs(){
   })));
 }
 
-// Keep the shot as the camera saw it (not mirrored); frames crop it later
-function toShot(src,sw,sh){
+// The live preview is mirrored like a phone's selfie camera. Photos are saved
+// the way the phone camera saves them (not mirrored) unless the user picks "mirror".
+function toShot(src,sw,sh,fromCam){
   const k=Math.min(1,1100/Math.max(sw,sh));const c=document.createElement("canvas");c.width=sw*k|0;c.height=sh*k|0;
-  const x=c.getContext("2d");x.drawImage(src,0,0,c.width,c.height);
+  const x=c.getContext("2d");
+  if(fromCam&&state.flip==="mirror"){x.translate(c.width,0);x.scale(-1,1)}
+  x.drawImage(src,0,0,c.width,c.height);x.setTransform(1,0,0,1,0,0);
+  slimFaces(c);
   return c.toDataURL("image/jpeg",.86);
+}
+
+// ---- gentle automatic face slimming (MediaPipe Face Landmarker, runs on this device) ----
+let faceLM=null;
+async function loadFace(){
+  try{
+    const V="https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
+    const m=await import(V+"/vision_bundle.mjs");
+    const fs=await m.FilesetResolver.forVisionTasks(V+"/wasm");
+    const base={modelAssetPath:"https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task"};
+    const opt=d=>({baseOptions:{...base,delegate:d},runningMode:"IMAGE",numFaces:4});
+    try{faceLM=await m.FaceLandmarker.createFromOptions(fs,opt("GPU"))}
+    catch(e){faceLM=await m.FaceLandmarker.createFromOptions(fs,opt("CPU"))}
+  }catch(e){faceLM=null;console.warn("face slimming off",e)}
+}
+// Local translation warp: content near c moves toward m, fading out by radius r
+function warp(src,dst,W,H,c,m,r){
+  const r2=r*r,mx=m[0]-c[0],my=m[1]-c[1],mc2=mx*mx+my*my;
+  const x0=Math.max(1,(c[0]-r)|0),x1=Math.min(W-2,(c[0]+r)|0),y0=Math.max(1,(c[1]-r)|0),y1=Math.min(H-2,(c[1]+r)|0);
+  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
+    const dx=x-c[0],dy=y-c[1],d2=dx*dx+dy*dy;if(d2>=r2)continue;
+    let t=(r2-d2)/(r2-d2+mc2);t*=t;
+    let sx=x-t*mx,sy=y-t*my;sx=sx<0?0:sx>W-2?W-2:sx;sy=sy<0?0:sy>H-2?H-2:sy;
+    const ix=sx|0,iy=sy|0,fx=sx-ix,fy=sy-iy,o=(iy*W+ix)*4,o2=o+W*4,q=(y*W+x)*4;
+    for(let ch=0;ch<3;ch++){
+      const a=src[o+ch]+(src[o+4+ch]-src[o+ch])*fx,b=src[o2+ch]+(src[o2+4+ch]-src[o2+ch])*fx;
+      dst[q+ch]=a+(b-a)*fy;
+    }
+  }
+}
+function slimFaces(c){
+  if(!faceLM)return;
+  let res;try{res=faceLM.detect(c)}catch(e){return}
+  if(!res||!res.faceLandmarks||!res.faceLandmarks.length)return;
+  try{
+    const W=c.width,H=c.height,x=c.getContext("2d"),id=x.getImageData(0,0,W,H),dst=id.data,src=new Uint8ClampedArray(dst);
+    for(const lm of res.faceLandmarks){
+      const P=k=>[lm[k].x*W,lm[k].y*H];
+      const L=P(234),R=P(454),fw=Math.hypot(R[0]-L[0],R[1]-L[1]);if(fw<60)continue;
+      const C=P(4);
+      // lower cheeks and jawline, both sides
+      for(const k of [132,58,172,136,361,288,397,365]){
+        const s=P(k),dx=C[0]-s[0],dy=(C[1]-s[1])*.4,dl=Math.hypot(dx,dy)||1,amt=fw*.01;
+        warp(src,dst,W,H,s,[s[0]+dx/dl*amt,s[1]+dy/dl*amt],fw*.2);src.set(dst);
+      }
+    }
+    x.putImageData(id,0,0);
+  }catch(e){}
 }
 
 const clamp=v=>v<0?0:v>255?255:v;
@@ -286,7 +339,7 @@ async function shoot(i){
   $("count").textContent="";
   const v=$("video");if(!v.videoWidth)return;
   flash();shutter();
-  state.shots[i]=toShot(v,v.videoWidth,v.videoHeight);
+  state.shots[i]=toShot(v,v.videoWidth,v.videoHeight,true);
   sync();
 }
 
@@ -355,6 +408,7 @@ $("dlBtn").addEventListener("click",()=>{
 });
 
 if(window.claude?.use){claude.use("downloads").then(d=>{dl=d}).catch(()=>{})}
+loadFace();
 if(!inFrame&&navigator.mediaDevices?.getUserMedia)openCam().then(ok=>{sync();if(ok)$("tip").textContent="准备好了就按“开始拍照”"});
 if(inFrame)$("msgP").innerHTML=`按红色按钮开机。如果在 Claude 的页面里打不开摄像头，就在浏览器里直接打开：${openLink}`;
 
